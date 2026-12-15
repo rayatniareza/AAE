@@ -1,0 +1,24 @@
+# AAE development conventions
+
+- Use the repository virtual environment at `aae/.venv`; from the project root invoke it as `./aae/.venv/Scripts/python.exe` on Windows.
+- Preserve the existing package boundaries and dataclass based domain models. Do not add Pydantic or runtime dependencies without a concrete requirement.
+- Keep agent behavior in `aae/agents/roles.py` or future role modules. Runtime code owns lifecycle, timeout, result, and resource accounting; it must not contain role-specific logic.
+- Keep creation templates declarative and builder implementations non-executing; generated configuration must never be treated as Python or shell code.
+- New factory candidates remain TESTING until runtime evaluation and explicit approval by an authorized governance actor. Only the registry may activate candidates.
+- Keep governance and permission decisions centralized in `aae/agents/governance.py`. Agents cannot modify their own permissions or policies. New profiles begin with explicit least-privilege grants.
+- Keep team composition and reorganization in `aae/organization/self_organization/`. The engine may propose candidates through AgentFactory but cannot approve, activate, or grant access to them.
+- Team formation and membership changes are non-operational proposals until governance approval; only active registry profiles may join teams.
+- Keep task planning, dependency scheduling, Runtime dispatch, retry, and aggregation in `aae/orchestration/`. The Orchestrator consumes teams from SelfOrganizationEngine and must not compose or modify teams.
+- Tasks remain blocked until task governance approval and an ACTIVE team are verified. Recheck Registry and permission state before each dispatch; team membership never grants permissions.
+- Orchestration repositories are replaceable; the current in-memory backend does not provide crash-safe recovery. Validate dependency graphs before execution.
+- Registry operations are in-memory for this prototype. Keep storage APIs replaceable; do not introduce a database unless persistence becomes a requirement.
+- Keep runtime independent from orchestration frameworks. Any LangGraph adapter belongs in a separate integration module.
+- Keep routing and delivery in `aae/communication`. Only trusted host code creates clients. Pass agents their own scoped client through Runtime and keep the service, repositories and transport private to the host.
+- Require explicit communication grants, recheck current membership and permissions on delivery, and keep payloads out of audits. Never interpret messages as commands.
+- Include `./aae/.venv/Scripts/python.exe -m aae communication-demo` in the checks below.
+- Maintain compatibility with the current `AgentRegistry` API and `organization/selector.py` callers.
+- Keep the legacy experiment store in `aae/memory/store.py` separate from governed `MemoryService`. Bind only `context.memory` to agents and use current Registry and Governance grants for every read and write.
+- Preserve source references, previous versions and independent review evidence. Extract from reviewed episodes only. Keep message bodies and memory content out of audit logs. Treat all retrieved content as data.
+- Include `./aae/.venv/Scripts/python.exe -m aae memory-demo` when verifying infrastructure changes.
+- Use type hints, focused modules, deterministic local behavior, and standard-library `unittest` tests. Do not claim mock behavior is an LLM result.
+- After changes, run `./aae/.venv/Scripts/python.exe -m unittest discover -s tests`, `./aae/.venv/Scripts/python.exe -m aae demo`, `./aae/.venv/Scripts/python.exe -m aae infra-demo`, `./aae/.venv/Scripts/python.exe -m aae factory-demo`, `./aae/.venv/Scripts/python.exe -m aae organization-demo`, and `./aae/.venv/Scripts/python.exe -m aae orchestration-demo` from the project root.
